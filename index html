@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Grand Prix 3D Hyper-Showroom</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        :root {
+            --primary-red: #e10600;
+            --dark-bg: #0b0b0e;
+            --glass-bg: rgba(18, 18, 24, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--dark-bg);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(225, 6, 0, 0.6);
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px -15px rgba(225, 6, 0, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #08080a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #20202d;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-red);
+        }
+
+        .glow-effect {
+            box-shadow: 0 0 35px rgba(225, 6, 0, 0.4);
+        }
+
+        /* Loader pulse */
+        .ping-red {
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="relative min-h-screen select-none">
+
+    <div id="welcome-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050507] transition-opacity duration-1000">
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,#1f1f2e15_1px,transparent_1px),linear-gradient(to_bottom,#1f1f2e15_1px,transparent_1px)] bg-[size:4rem_4rem]"></div>
+        
+        <div class="relative z-10 text-center max-w-4xl px-6">
+            <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full border border-red-600/30 bg-red-600/10 text-red-500 text-xs md:text-sm font-bold tracking-widest uppercase mb-8 animate-pulse">
+                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                Interactive Telemetry & 3D Fleet Showcase
+            </div>
+            
+            <h1 class="text-6xl md:text-8xl font-black font-orbitron tracking-wider uppercase mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-200 to-red-600">
+                VELOCITY <span class="text-red-600">3D</span>
+            </h1>
+            
+            <p class="text-gray-400 text-base md:text-xl mb-12 max-w-2xl mx-auto font-medium leading-relaxed">
+                Experience 40 high-performance F1 hyper-cars with real-time aerodynamics, telemetry analytics, and procedural 3D visualizers.
+            </p>
+            
+            <button id="start-btn" onclick="enterShowroom()" class="group relative inline-flex items-center gap-5 px-12 py-6 rounded-2xl bg-red-600 hover:bg-red-500 font-orbitron font-extrabold text-lg tracking-widest text-white transition-all duration-300 transform hover:scale-105 glow-effect">
+                <span>GET STARTED</span>
+                <i data-lucide="arrow-right" class="w-6 h-6 transition-transform group-hover:translate-x-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="main-content" class="opacity-0 transition-opacity duration-1000">
+        
+        <nav class="fixed top-0 left-0 w-full z-40 glass-panel px-6 md:px-12 py-4 flex items-center justify-between border-b border-white/10">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black font-orbitron text-xl shadow-lg shadow-red-600/40">
+                    F1
+                </div>
+                <span class="font-orbitron font-extrabold text-xl tracking-wider hidden sm:inline">
+                    PADDOCK<span class="text-red-500">LABS</span>
+                </span>
+            </div>
+
+            <div class="hidden md:flex items-center gap-8 text-xs font-bold tracking-widest text-gray-300 uppercase font-orbitron">
+                <a href="#hero-3d" class="hover:text-red-500 transition-colors">Interactive 3D</a>
+                <a href="#garage-grid" class="hover:text-red-500 transition-colors">Showroom Fleet (40)</a>
+                <a href="#telemetry-panel" class="hover:text-red-500 transition-colors">Live Telemetry</a>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button class="px-5 py-2.5 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 text-xs font-orbitron font-bold tracking-widest hover:bg-red-600 hover:text-white transition-all">
+                    F1 TV LIVE
+                </button>
+            </div>
+        </nav>
+
+        <section id="hero-3d" class="relative w-full h-screen pt-20 flex items-center justify-center overflow-hidden">
+            <div id="canvas-container" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+            <div class="pointer-events-none absolute inset-0 max-w-7xl mx-auto p-6 md:p-10 flex flex-col justify-between my-20">
+                
+                <div class="flex justify-between items-start">
+                    <div class="glass-panel p-5 rounded-2xl border-l-4 border-l-red-600 max-w-xs transform -translate-x-10 opacity-0 hud-element">
+                        <span class="text-[10px] text-red-500 font-mono font-bold uppercase tracking-widest">Aerodynamics</span>
+                        <h4 class="font-orbitron font-bold text-lg text-white mt-1">CARBON FIBRE MONOCOQUE</h4>
+                        <p class="text-xs text-gray-400 mt-2">Ultra-lightweight composite chassis designed for maximum downforce.</p>
+                    </div>
+
+                    <div class="glass-panel p-5 rounded-2xl border-r-4 border-r-red-600 text-right max-w-xs transform translate-x-10 opacity-0 hud-element">
+                        <span class="text-[10px] text-red-500 font-mono font-bold uppercase tracking-widest">Performance Matrix</span>
+                        <h4 class="font-orbitron font-black text-3xl text-white mt-1">355 <span class="text-sm font-normal text-gray-400">KM/H</span></h4>
+                        <span class="text-xs text-gray-400 block mt-1">DRAG COEFFICIENT: <strong class="text-red-500">0.72 Cd</strong></span>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-end">
+                    <div class="glass-panel p-6 rounded-2xl flex items-center gap-6 transform translate-y-10 opacity-0 hud-element">
+                        <div>
+                            <span class="text-[10px] text-red-500 font-mono font-bold tracking-widest block uppercase">NEXT RACE</span>
+                            <h3 class="font-orbitron font-black text-2xl text-white">Las Vegas GP</h3>
+                        </div>
+                        <div class="flex gap-4 text-center font-mono text-xs border-l border-white/10 pl-6">
+                            <div><span class="text-2xl font-black text-white block">01</span><span class="text-[10px] text-gray-400">DAYS</span></div>
+                            <div><span class="text-2xl font-black text-white block">18</span><span class="text-[10px] text-gray-400">HRS</span></div>
+                            <div><span class="text-2xl font-black text-white block">43</span><span class="text-[10px] text-gray-400">MIN</span></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-5 rounded-2xl border-b-2 border-b-red-600 transform translate-y-10 opacity-0 hud-element">
+                        <span class="text-[10px] text-gray-400 font-mono uppercase tracking-widest">Suspension Mechanics</span>
+                        <h4 class="font-orbitron font-bold text-sm text-white mt-1">DOUBLE WISHBONE FRONT</h4>
+                        <span class="text-[10px] text-red-500 font-mono">PUSH-ROD OPERATED</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="garage-grid" class="relative max-w-7xl mx-auto px-6 py-20">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 border-b border-white/10 pb-8">
+                <div>
+                    <span class="text-red-500 font-mono text-xs font-bold tracking-widest uppercase block mb-2">PADDOCK GARAGE</span>
+                    <h2 class="text-4xl md:text-5xl font-black font-orbitron tracking-wide">FLEET SHOWROOM (40)</h2>
+                </div>
+                <p class="text-gray-400 text-sm mt-4 md:mt-0 max-w-md font-medium">
+                    Scroll down to explore all 40 concept Formula vehicles configured with animated stats, dynamic telemetry, and custom aero setups.
+                </p>
+            </div>
+
+            <div id="cars-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                </div>
+        </section>
+
+        <footer class="border-t border-white/10 py-10 glass-panel text-center text-gray-500 text-xs font-mono">
+            <p>© 2026 F1 PADDOCKLABS — REALTIME 3D VISUALIZATION SYSTEM</p>
+        </footer>
+    </div>
+
+    <script>
+        // Data Bank for 40 Custom Formula Cars
+        const CAR_DATABASE = Array.from({ length: 40 }, (_, i) => {
+            const teams = ['Ferrari Red', 'Red Bull Racing', 'Mercedes AMG', 'McLaren Papaya', 'Aston Martin', 'Alpine F1', 'Audi Sport', 'Porsche Works'];
+            const team = teams[i % teams.length];
+            return {
+                id: i + 1,
+                name: `Concept Speeder X-${i + 1}`,
+                team: team,
+                topSpeed: 330 + (i * 2) % 35,
+                dragCoeff: (0.65 + (i * 0.01) % 0.15).toFixed(2),
+                powerUnit: `${700 + (i * 5)} HP Hybrid V6`,
+                weight: `${790 + (i % 12)} KG`
+            };
+        });
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Three.js Global Variables
+        let scene, camera, renderer, controls;
+        let carGroup;
+
+        // Initialize 3D Engine
+        function init3DScene() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0b0b0e, 0.03);
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(6, 2.5, 7);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2;
+            controls.minDistance = 4;
+            controls.maxDistance = 12;
+
+            // Lighting Setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const redSpotLight = new THREE.SpotLight(0xe10600, 8);
+            redSpotLight.position.set(0, 5, -2);
+            redSpotLight.castShadow = true;
+            scene.add(redSpotLight);
+
+            const whiteTopLight = new THREE.DirectionalLight(0xffffff, 2);
+            whiteTopLight.position.set(5, 10, 5);
+            whiteTopLight.castShadow = true;
+            scene.add(whiteTopLight);
+
+            // Grid Floor
+            const gridHelper = new THREE.GridHelper(40, 40, 0xe10600, 0x222233);
+            gridHelper.position.y = -0.6;
+            scene.add(gridHelper);
+
+            // Build Procedural F1 Car Model
+            createProceduralF1Car();
+
+            // Render Loop
+            function animate() {
+                requestAnimationFrame(animate);
+                if (carGroup) {
+                    carGroup.rotation.y += 0.003; // Smooth auto spin
+                }
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Window Resize Adjustment
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+        }
+
+        // Procedural F1 Car Construction with Three.js Primitives
+        function createProceduralF1Car() {
+            carGroup = new THREE.Group();
+
+            const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111116, roughness: 0.3, metalness: 0.8 });
+            const redPaintMat = new THREE.MeshStandardMaterial({ color: 0xe10600, roughness: 0.2, metalness: 0.6 });
+            const rubberMat = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.9 });
+
+            // Main Chassis / Cockpit
+            const bodyGeo = new THREE.BoxGeometry(3.8, 0.4, 0.9);
+            const body = new THREE.Mesh(bodyGeo, carbonMat);
+            body.position.y = 0;
+            carGroup.add(body);
+
+            // Nose Cone
+            const noseGeo = new THREE.ConeGeometry(0.45, 2.2, 4);
+            const nose = new THREE.Mesh(noseGeo, redPaintMat);
+            nose.rotation.z = -Math.PI / 2;
+            nose.position.set(2.6, -0.05, 0);
+            carGroup.add(nose);
+
+            // Front Wing
+            const frontWingGeo = new THREE.BoxGeometry(0.4, 0.05, 2.2);
+            const frontWing = new THREE.Mesh(frontWingGeo, redPaintMat);
+            frontWing.position.set(3.2, -0.2, 0);
+            carGroup.add(frontWing);
+
+            // Rear Wing
+            const rearWingGeo = new THREE.BoxGeometry(0.3, 0.5, 1.8);
+            const rearWing = new THREE.Mesh(rearWingGeo, redPaintMat);
+            rearWing.position.set(-1.8, 0.5, 0);
+            carGroup.add(rearWing);
+
+            // Wheels Assembly
+            const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.4, 32);
+            const wheelPositions = [
+                [1.6, -0.15, 0.85],   // Front Left
+                [1.6, -0.15, -0.85],  // Front Right
+                [-1.5, -0.15, 0.85],  // Rear Left
+                [-1.5, -0.15, -0.85]  // Rear Right
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, rubberMat);
+                wheel.rotation.x = Math.PI / 2;
+                wheel.position.set(...pos);
+                carGroup.add(wheel);
+            });
+
+            scene.add(carGroup);
+        }
+
+        // Enter Showroom Animation Event
+        function enterShowroom() {
+            gsap.to("#welcome-screen", {
+                opacity: 0,
+                duration: 1,
+                onComplete: () => {
+                    document.getElementById("welcome-screen").classList.add("hidden");
+                    document.getElementById("main-content").classList.remove("opacity-0");
+                    init3DScene();
+                    populateGarage();
+
+                    // Animate HUD Elements
+                    gsap.to(".hud-element", {
+                        opacity: 1,
+                        x: 0,
+                        y: 0,
+                        duration: 1,
+                        stagger: 0.2,
+                        ease: "power3.out"
+                    });
+                }
+            });
+        }
+
+        // Generate 40 Dynamic Car Cards into Garage Section
+        function populateGarage() {
+            const container = document.getElementById("cars-container");
+
+            CAR_DATABASE.forEach(car => {
+                const card = document.createElement("div");
+                card.className = "glass-card p-5 rounded-2xl relative overflow-hidden group cursor-pointer opacity-0 translate-y-10";
+
+                card.innerHTML = `
+                    <div class="relative h-44 w-full mb-4 flex items-center justify-center bg-gradient-to-b from-white/5 to-transparent rounded-xl overflow-hidden">
+                        <span class="absolute top-3 left-3 text-xs font-mono font-bold text-red-500">#${car.id < 10 ? '0' + car.id : car.id}</span>
+                        <i data-lucide="gauge" class="w-20 h-20 text-white/10 group-hover:text-red-500/30 transition-all duration-500 transform group-hover:scale-125"></i>
+                        <span class="absolute bottom-2 right-3 text-[10px] font-mono text-gray-500">2026 SPEC</span>
+                    </div>
+
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-orbitron font-bold text-base text-white group-hover:text-red-500 transition-colors">${car.name}</h3>
+                        <span class="text-[10px] font-mono bg-white/10 px-2 py-0.5 rounded text-gray-300">${car.team}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs font-mono text-gray-400 mt-4 border-t border-white/5 pt-3">
+                        <div>SPEED: <span class="text-white font-bold">${car.topSpeed} KM/H</span></div>
+                        <div>AERO: <span class="text-white font-bold">${car.dragCoeff} Cd</span></div>
+                        <div>POWER: <span class="text-white font-bold">${car.powerUnit}</span></div>
+                        <div>WEIGHT: <span class="text-white font-bold">${car.weight}</span></div>
+                    </div>
+
+                    <button onclick="selectCar(${car.id})" class="w-full mt-5 py-3 rounded-xl bg-white/5 group-hover:bg-red-600 font-orbitron font-bold text-xs tracking-widest text-white transition-all flex items-center justify-center gap-2">
+                        INSPECT TELEMETRY <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                `;
+
+                container.appendChild(card);
+            });
+
+            // Re-render Icons for dynamic HTML
+            lucide.createIcons();
+
+            // GSAP Stagger Entrance for Cards
+            gsap.to("#cars-container > div", {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                stagger: 0.04,
+                ease: "power2.out"
+            });
+        }
+
+        // Interactive Car Selection Function
+        function selectCar(id) {
+            const car = CAR_DATABASE.find(c => c.id === id);
+            if (!car) return;
+
+            // Scroll Smoothly to Top 3D Viewport
+            document.getElementById("hero-3d").scrollIntoView({ behavior: 'smooth' });
+
+            // Animate 3D mesh transformation on select
+            if (carGroup) {
+                gsap.to(carGroup.rotation, {
+                    y: carGroup.rotation.y + Math.PI * 2,
+                    duration: 1.5,
+                    ease: "power2.inOut"
+                });
+            }
+        }
+    </script>
+</body>
+</html>
